@@ -32,6 +32,7 @@ type UserContextType = {
   profile: UserProfile | null;
   futureBooking: Booking | null;
   pastBookings: Booking[];
+  error: string | null;
   refreshProfile: () => Promise<void>;
   cancelBooking: (id: number) => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -43,20 +44,36 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [futureBooking, setFutureBooking] = useState<Booking | null>(null);
   const [pastBookings, setPastBookings] = useState<Booking[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   async function loadData() {
-    const me = await userService.getMe();
-    setProfile(me);
-
     try {
-      const future = await appointmentService.getFutureAppointment();
-      setFutureBooking(future ?? null);
-    } catch {
-      setFutureBooking(null);
-    }
+      setError(null);
 
-    const past = await appointmentService.getPastAppointments();
-    setPastBookings(past);
+      const me = await userService.getMe();
+      setProfile(me);
+
+      try {
+        const future = await appointmentService.getFutureAppointment();
+        setFutureBooking(future ?? null);
+      } catch (err) {
+        console.error("Failed to load future appointment:", err);
+        setFutureBooking(null);
+      }
+
+      try {
+        const past = await appointmentService.getPastAppointments();
+        setPastBookings(past);
+      } catch (err) {
+        console.error("Failed to load past appointments:", err);
+        setPastBookings([]);
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to load user data";
+      console.error("Failed to load user profile:", err);
+      setError(message);
+    }
   }
 
   async function refreshProfile() {
@@ -83,6 +100,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         profile,
         futureBooking,
         pastBookings,
+        error,
         refreshProfile,
         cancelBooking,
         deleteAccount,
