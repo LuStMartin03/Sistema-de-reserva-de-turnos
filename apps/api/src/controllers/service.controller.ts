@@ -32,8 +32,14 @@ export class ServiceController {
 
   static async update(req: Request, res: Response) {
     const { id } = req.params;
+    const { name, price, durationMin, isActive } = req.body;
 
-    const service = await ServiceService.update(id, req.body);
+    const service = await ServiceService.update(id, {
+      name,
+      price,
+      durationMin,
+      isActive,
+    });
 
     res.json(service);
   }

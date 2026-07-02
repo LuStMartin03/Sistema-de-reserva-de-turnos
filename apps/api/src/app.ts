@@ -10,15 +10,16 @@ import { errorHandler } from "./middlewares/errorHandler";
 
 const app = express();
 
+const allowedOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";
+
 app.use(
   cors({
-    origin: "http://localhost:5173", // Vite
+    origin: allowedOrigin,
     credentials: true,
   })
 );
 
-app.use(express.json());
-
+app.use(express.json({ limit: "100kb" }));
 
 app.use("/auth", authRoutes);
 app.use("/users", userRoutes);
@@ -26,5 +27,6 @@ app.use("/services", serviceRoutes);
 app.use("/time-slots", timeSlotRoutes);
 app.use("/appointments", appointmentRoutes);
 
-export default app;
 app.use(errorHandler);
+
+export default app;

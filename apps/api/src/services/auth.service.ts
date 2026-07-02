@@ -1,4 +1,4 @@
-import { PrismaClient, Role } from "@prisma/client";
+import { Role } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { generateToken } from "../utils/jwt";
 import {
@@ -7,8 +7,7 @@ import {
   UnauthorizedError,
   InternalServerError,
 } from "../errors";
-
-const prisma = new PrismaClient();
+import { prisma } from "../lib/prisma";
 
 export class AuthService {
   static async register(
@@ -18,6 +17,15 @@ export class AuthService {
   ) {
     if (!fullName || !email || !password) {
       throw new BadRequestError("Missing required fields");
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      throw new BadRequestError("Invalid email format");
+    }
+
+    if (password.length < 8) {
+      throw new BadRequestError("Password must be at least 8 characters");
     }
 
     try {
