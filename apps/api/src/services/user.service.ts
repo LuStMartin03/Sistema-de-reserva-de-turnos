@@ -7,6 +7,7 @@ import {
   ConflictError,
   InternalServerError,
 } from "../errors";
+import { rethrowOrWrap } from "../utils/serviceHelpers";
 
 export class UserService {
   static async deleteUser(
@@ -17,7 +18,6 @@ export class UserService {
       throw new BadRequestError("User id is required");
     }
 
-    // 🔐 Permisos
     if (requester.role !== Role.ADMIN && requester.id !== targetUserId) {
       throw new ForbiddenError("Not authorized");
     }
@@ -43,8 +43,7 @@ export class UserService {
         },
       });
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to delete user");
+      rethrowOrWrap(error, "Failed to delete user");
     }
   }
 
@@ -72,8 +71,7 @@ export class UserService {
 
       return user;
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to fetch user");
+      rethrowOrWrap(error, "Failed to fetch user");
     }
   }
 
@@ -90,7 +88,6 @@ export class UserService {
     }
 
     try {
-      // 🔒 Email duplicado
       if (data.email) {
         const exists = await prisma.user.findUnique({
           where: { email: data.email },
@@ -114,8 +111,7 @@ export class UserService {
 
       return user;
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to update user");
+      rethrowOrWrap(error, "Failed to update user");
     }
   }
 }

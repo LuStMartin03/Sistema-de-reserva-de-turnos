@@ -5,6 +5,7 @@ import {
   NotFoundError,
   InternalServerError,
 } from "../errors";
+import { rethrowOrWrap } from "../utils/serviceHelpers";
 
 export class TimeSlotService {
   static async create(time: string) {
@@ -13,7 +14,6 @@ export class TimeSlotService {
     }
 
     try {
-      // 🔒 Evitar horarios duplicados
       const exists = await prisma.timeSlot.findFirst({
         where: { time },
       });
@@ -29,8 +29,7 @@ export class TimeSlotService {
         },
       });
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to create time slot");
+      rethrowOrWrap(error, "Failed to create time slot");
     }
   }
 
@@ -64,8 +63,7 @@ export class TimeSlotService {
         data: { isActive: false },
       });
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to delete time slot");
+      rethrowOrWrap(error, "Failed to delete time slot");
     }
   }
 }

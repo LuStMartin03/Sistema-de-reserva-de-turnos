@@ -1,4 +1,3 @@
-import app from "../app";
 import {
   BadRequestError,
   ConflictError,
@@ -8,6 +7,7 @@ import {
 } from "../errors";
 import { prisma } from "../lib/prisma";
 import { sendMail } from "../utils/mailer";
+import { rethrowOrWrap } from "../utils/serviceHelpers";
 
 export class AppointmentService {
   static async create(data: {
@@ -18,20 +18,17 @@ export class AppointmentService {
   }) {
     const { userId, serviceId, timeSlotId, date } = data;
 
-    // 🗓 Normalizar fecha (SOLO día, sin hora)
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     const appointmentDay = new Date(date);
     appointmentDay.setHours(0, 0, 0, 0);
 
-    // ❌ No pasado ni hoy
     if (appointmentDay <= today) {
       throw new BadRequestError("Appointment must be in the future");
     }
 
     try {
-      // 🔍 Servicio existente
       const service = await prisma.service.findUnique({
         where: { id: serviceId },
       });
@@ -40,7 +37,6 @@ export class AppointmentService {
         throw new NotFoundError("Service not found");
       }
 
-      // 🔍 Horario válido y activo
       const timeSlot = await prisma.timeSlot.findUnique({
         where: { id: timeSlotId },
       });
@@ -49,7 +45,6 @@ export class AppointmentService {
         throw new BadRequestError("Time slot not available");
       }
 
-      // 🔒 Horario ya ocupado ese día
       const slotTaken = await prisma.appointment.findFirst({
         where: {
           date: appointmentDay,
@@ -62,7 +57,6 @@ export class AppointmentService {
         throw new ConflictError("This time slot is already booked");
       }
 
-      // 🔒 Usuario con turno activo
       const activeAppointment = await prisma.appointment.findFirst({
         where: {
           userId,
@@ -74,7 +68,6 @@ export class AppointmentService {
         throw new ConflictError("You already have an active appointment");
       }
 
-      // ✅ CREAR TURNO
       const appointment = await prisma.appointment.create({
         data: {
           userId,
@@ -109,7 +102,6 @@ export class AppointmentService {
         },
       });
 
-      // 📧 Envío de mail
       try {
         await sendMail(
           appointment.user.email,
@@ -120,16 +112,13 @@ export class AppointmentService {
         throw new InternalServerError("Failed to send confirmation email");
       }
 
-      // 🔥 No devolver email al front
       const { user, ...response } = appointment;
 
       return response;
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to create appointment");
+      rethrowOrWrap(error, "Failed to create appointment");
     }
   }
-
 
   static async getMine(userId: string) {
     try {
@@ -180,22 +169,18 @@ export class AppointmentService {
         throw new NotFoundError("Appointment not found");
       }
 
-      // ❌ Ya cancelado
       if (appointment.status === "CANCELLED") {
         throw new BadRequestError("Appointment already cancelled");
       }
 
-      // ❌ Turno pasado
       if (appointment.date < new Date()) {
         throw new BadRequestError("Cannot cancel past appointments");
       }
 
-      // 🔐 Permisos
       if (user.role !== "ADMIN" && appointment.userId !== user.id) {
         throw new ForbiddenError("You cannot cancel this appointment");
       }
 
-      // 📧 Mail
       try {
         await sendMail(
           appointment.user.email,
@@ -213,8 +198,7 @@ export class AppointmentService {
 
       return appointment;
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to cancel appointment");
+      rethrowOrWrap(error, "Failed to cancel appointment");
     }
   }
 

@@ -1,70 +1,47 @@
 import { Request, Response } from "express";
 import { AppointmentService } from "../services/appointment.service";
+import { asyncHandler } from "../utils/asyncHandler";
+import { UnauthorizedError } from "../errors";
 
-export async function create(req: Request, res: Response) {
-  try {
-    const userId = (req as any).user.id;
-    const { serviceId, date, timeSlotId } = req.body;
+export const create = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.user) throw new UnauthorizedError("No autenticado");
 
-    const appointment = await AppointmentService.create({
-      userId,
-      serviceId,
-      timeSlotId,
-      date: new Date(date),
-    });
+  const { serviceId, date, timeSlotId } = req.body;
 
-    res.status(201).json(appointment);
-  } catch (error: any) {
-    res.status(400).json({
-      message: error.message,
-    });
-  }
-}
+  const appointment = await AppointmentService.create({
+    userId: req.user.id,
+    serviceId,
+    timeSlotId,
+    date: new Date(date),
+  });
 
-export async function getAll(req: Request, res: Response) {
-  try {
-    const appointments = await AppointmentService.getAll();
-    res.json(appointments);
-  } catch (error) {
-    res.status(500).json({
-      message: "Error fetching appointments",
-    });
-  }
-}
+  res.status(201).json(appointment);
+});
 
+export const getAll = asyncHandler(async (_req: Request, res: Response) => {
+  const appointments = await AppointmentService.getAll();
+  res.json(appointments);
+});
 
-export async function getMine(req: Request, res: Response) {
-    try {
-      const userId = (req as any).user.id;
+export const getMine = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.user) throw new UnauthorizedError("No autenticado");
 
-      const appointments = await AppointmentService.getMine(userId);
+  const appointments = await AppointmentService.getMine(req.user.id);
+  res.json(appointments);
+});
 
-      res.json(appointments);
-    } catch (error) {
-      res.status(500).json({ message: "Error fetching appointments" });
-    }
-  }
+export const cancel = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.user) throw new UnauthorizedError("No autenticado");
 
-export async function cancel(req: Request, res: Response) {
-  try {
-    const { id } = req.params;
-    const user = (req as any).user;
+  const { id } = req.params;
+  const appointment = await AppointmentService.cancel(id, req.user);
+  res.json(appointment);
+});
 
-    const appointment = await AppointmentService.cancel(id, user);
-    res.json(appointment);
-  } catch (error: any) {
-    res.status(400).json({
-      message: error.message,
-    });
-  }
-}
+export const getMyAppointments = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.user) throw new UnauthorizedError("No autenticado");
 
-export async function getMyAppointments(req: Request, res: Response) {
   const { future, past } = req.query;
-
-  if (!req.user) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
 
   const appointments = await AppointmentService.getMyAppointments(
     req.user.id,
@@ -75,4 +52,4 @@ export async function getMyAppointments(req: Request, res: Response) {
   );
 
   res.json(appointments);
-}
+});

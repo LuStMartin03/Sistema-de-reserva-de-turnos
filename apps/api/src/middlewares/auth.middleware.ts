@@ -18,9 +18,9 @@ export function authMiddleware(
     const decoded = jwt.verify(
       token,
       process.env.JWT_SECRET as string
-    );
+    ) as Express.User;
 
-    (req as any).user = decoded;
+    req.user = decoded;
     next();
   } catch (error) {
     console.log("JWT ERROR:", error);
