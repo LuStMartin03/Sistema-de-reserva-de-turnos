@@ -2,13 +2,11 @@ import { Request, Response, NextFunction } from "express";
 
 export function requireRole(role: "ADMIN" | "CLIENT") {
   return (req: Request, res: Response, next: NextFunction) => {
-    const user = (req as any).user;
-
-    if (!user) {
+    if (!req.user) {
       return res.status(401).json({ message: "No autenticado" });
     }
 
-    if (user.role !== role) {
+    if (req.user.role !== role) {
       return res.status(403).json({ message: "No autorizado" });
     }
 

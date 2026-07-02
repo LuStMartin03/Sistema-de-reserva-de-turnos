@@ -19,12 +19,12 @@ app.use(
 
 app.use(express.json());
 
-
 app.use("/auth", authRoutes);
 app.use("/users", userRoutes);
 app.use("/services", serviceRoutes);
 app.use("/time-slots", timeSlotRoutes);
 app.use("/appointments", appointmentRoutes);
 
-export default app;
 app.use(errorHandler);
+
+export default app;

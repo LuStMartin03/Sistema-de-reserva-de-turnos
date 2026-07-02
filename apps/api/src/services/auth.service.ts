@@ -1,4 +1,4 @@
-import { PrismaClient, Role } from "@prisma/client";
+import { Role } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { generateToken } from "../utils/jwt";
 import {
@@ -7,8 +7,8 @@ import {
   UnauthorizedError,
   InternalServerError,
 } from "../errors";
-
-const prisma = new PrismaClient();
+import { prisma } from "../lib/prisma";
+import { rethrowOrWrap } from "../utils/serviceHelpers";
 
 export class AuthService {
   static async register(
@@ -21,7 +21,6 @@ export class AuthService {
     }
 
     try {
-      // 🔒 Email duplicado
       const exists = await prisma.user.findUnique({
         where: { email },
       });
@@ -30,7 +29,6 @@ export class AuthService {
         throw new ConflictError("Email already in use");
       }
 
-      // 🔐 Hash de password
       let hashedPassword: string;
       try {
         hashedPassword = await bcrypt.hash(password, 10);
@@ -38,7 +36,6 @@ export class AuthService {
         throw new InternalServerError("Failed to hash password");
       }
 
-      // 👤 Crear usuario
       const user = await prisma.user.create({
         data: {
           fullName,
@@ -48,7 +45,6 @@ export class AuthService {
         },
       });
 
-      // 🔑 Generar token
       let token: string;
       try {
         token = generateToken({
@@ -63,8 +59,7 @@ export class AuthService {
 
       return { user: safeUser, token };
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to register user");
+      rethrowOrWrap(error, "Failed to register user");
     }
   }
 
@@ -78,12 +73,10 @@ export class AuthService {
         where: { email },
       });
 
-      // ❌ Usuario inexistente
       if (!user) {
         throw new UnauthorizedError("Invalid credentials");
       }
 
-      // 🔐 Password incorrecta
       let valid: boolean;
       try {
         valid = await bcrypt.compare(password, user.password);
@@ -95,7 +88,6 @@ export class AuthService {
         throw new UnauthorizedError("Invalid credentials");
       }
 
-      // 🔑 Token
       let token: string;
       try {
         token = generateToken({
@@ -113,8 +105,7 @@ export class AuthService {
         token,
       };
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to login");
+      rethrowOrWrap(error, "Failed to login");
     }
   }
 }

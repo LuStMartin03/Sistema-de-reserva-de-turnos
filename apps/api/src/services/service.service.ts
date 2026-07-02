@@ -4,6 +4,7 @@ import {
   NotFoundError,
   InternalServerError,
 } from "../errors";
+import { rethrowOrWrap } from "../utils/serviceHelpers";
 
 export class ServiceService {
   static async getAll() {
@@ -33,8 +34,7 @@ export class ServiceService {
 
       return service;
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to fetch service");
+      rethrowOrWrap(error, "Failed to fetch service");
     }
   }
 
@@ -97,8 +97,7 @@ export class ServiceService {
         data,
       });
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to update service");
+      rethrowOrWrap(error, "Failed to update service");
     }
   }
 
@@ -121,8 +120,7 @@ export class ServiceService {
         data: { isActive: false },
       });
     } catch (error) {
-      if (error instanceof Error) throw error;
-      throw new InternalServerError("Failed to delete service");
+      rethrowOrWrap(error, "Failed to delete service");
     }
   }
 }
